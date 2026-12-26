@@ -1,0 +1,133 @@
+# Nekoray 2.28-wd1 — WinDivert track (experimental)
+
+## Two tracks, head-to-head
+
+- **Primary: ProxiFyre track** in
+  [SomeBytee/nekoray-mod](https://github.com/SomeBytee/nekoray-mod)
+  — Split connection via ProxiFyre / Windows Packet Filter.
+  Confirmed working (Chrome + Discord voice). Use that one.
+- **This repo: WinDivert track** — our own appcore engine on the
+  WinDivert capture driver. Experimental. Split connection was
+  broken in mod10–mod15 (marked BUG below; Chrome blocked).
+  wd1 = mod15 + QUIC/UDP-443 drop fix (Chrome QUIC blackhole
+  was the prime stall; see NOTES in release). Needs real-Windows
+  confirmation. Update app in this track points only to this
+  repo's releases, never to the primary track.
+
+Download: Releases page, `nekoray-2.28-wd1-windows64.zip`,
+tag `2.28-wd1`. Extract fresh, copy old `config/` over.
+Unsigned exe; SmartScreen may warn. Verify SHA256SUMS.txt.
+
+New in wd1 (over mod15):
+- appcore: drop UDP/443 (QUIC) from selected apps -> TCP/TLS
+  fallback; SOCKS UDP binds 127.0.0.1; incremental tcpBytesUp
+  counter; udpSent/udpDecodeDrops/quicDropped counters;
+  unknownOwner split unknownNoPid/unknownNoPath
+- Update app repointed to SomeBytee/nekoray-mod-windivert
+
+---
+New in mod15 — BUG (Split connection broken, do not download/test):
+- Async Split start, FakeDNS fix, update dialog MB/speed,
+  Install update from ZIP (see primary repo history)
+
+New in mod14 — BUG (Split connection broken, do not download/test):
+- Split connection reflection fix: app->relay packets reinjected
+  outbound on loopback (inbound loopback injection never reached
+  the relay); firewall inbound rule fallback chain with netsh
+  verification and one-line errors
+- Status text under Split connection button: "Split connection
+  active" / "Splitting not active" / starting
+
+New in mod13 — BUG (Split connection broken, do not download/test):
+- Split connection (renamed from App selection) data-plane fix:
+  inbound firewall rule for reflected relay packets, DNS
+  resolver rewrite to 8.8.8.8 through the tunnel, decisive
+  logging, fast RST on SOCKS failure
+- Split connection status dot (green/red), "?" help, HTTP ping
+  of the selected config inside the panel
+- Running processes... picker in Split connection and Routing
+  Settings app lists
+
+New in mod12 — BUG (Split connection broken, do not download/test):
+- App Mode start fix: WinDivert SOCKET layer opened with
+  RECV_ONLY as required (mod11 failed ERROR_INVALID_PARAMETER)
+- Stale appcore.exe auto-replaced by pinned embedded build
+- appcore --selftest elevated verifies driver handles
+
+New in mod11 — BUG (Split connection broken, do not download/test):
+- New groups default to "manually column width" checked (dragged
+  column widths remembered per group; existing groups unchanged)
+- App Mode engine embedded in nekoray.exe: appcore + WinDivert
+  extract automatically (SHA-256 verified) if missing next to
+  the exe, so every build/ZIP is complete; Update app aborts
+  before replacing anything if the update ZIP lacks nekoray.exe
+
+New in mod10 — BUG (Split connection broken, do not download/test):
+- **App selection (App Mode)**: per-app full tunnel like Netch
+  Process Mode — only listed apps/folders (TCP, UDP and DNS) go
+  through a chosen existing config, alongside System Proxy / VPN
+  mode / main connection; no TUN adapter, no route changes
+  (WinDivert capture driver, admin approval on Start)
+
+New in mod9:
+- Right-click a group tab: **Open subscription link in browser**,
+  **Update subscription**, and **Edit group...** for that group
+  (selected tab does not change; Open/Update greyed for local
+  groups; only http/https links are opened)
+
+New in mod8:
+- HTTP (URL) test and download/upload speed test now work for
+  WireGuard/AmneziaWG profiles that are **not** connected
+  (cold-start handshake warmup + test retries; same treatment for
+  DNSTT/Slipstream/OpenVPN)
+- **Update app** button in the top bar: checks this repo's latest
+  release, downloads with progress + SHA-256 verification, and
+  replaces the current install in place, keeping your `config`
+  folder, then restarts
+
+## What's added over stock 2.28
+
+**Protocols** (import from clipboard, file, or subscription):
+Hysteria2, XHTTP (VLESS/Trojan/VMess, incl. Reality), HTTPUpgrade,
+mKCP, VLESS encryption, SSH tunnels, WireGuard, AmneziaWG,
+DNSTT, Slipstream, OpenVPN (userspace, no driver/admin needed).
+Newly added configs default to allowInsecure ON unless the link
+explicitly says `insecure=0`.
+
+**Routing & proxying:**
+- Proxifier compatibility: forced sniffing (TLS/HTTP/QUIC/FakeDNS)
+  so every profile works through Proxifier, incl. Amnezia configs
+- App routing by exe name, exe path, or whole folder (subfolders
+  included), with Proxy / Direct / Block lists, per-entry
+  enable/disable checkboxes and multi-select remove
+- Microsoft Store & Microsoft services routing option under
+  System Proxy (loopback exemption + WinHTTP, exact restore)
+- Subscription update fully replaces the group in panel order
+
+**Defaults & UI:**
+- HTTP listen port on, blacksoft theme, ignore subscription TLS
+  errors, V2Ray core, skip TLS cert check, remote DNS `8.8.8.8`,
+  DNS routing on, VPN System/MTU 1500, FakeDNS on,
+  remember last profile on (fresh installs)
+- Per-profile download/upload speed test
+- "Update app" self-update button and "Update current
+  subscription group" button in the top bar, "+" add-group button
+  next to the tabs, double-click a tab for group settings, right-click a tab
+  to open its subscription link in the browser / update / edit
+- Flag emoji render as real flags in profile names
+- Duplicate a config with its domain replaced by the resolved IP,
+  plus a domain/IP swap button in the editor
+- Settings dialogs resize much smaller with scrolling,
+  OK/Cancel pinned, size remembered per dialog
+
+## Source
+
+This repository is the mod9 source tree (text files). Binary
+assets (flag/icon PNGs) and the upstream GitHub workflow file are
+carried encoded in
+[`patches/nekoray-2.28-mod9.patch`](patches/nekoray-2.28-mod9.patch),
+which applies to the pristine upstream 2.28 tree and reproduces
+this source exactly. Build instructions: [`REBUILD.md`](REBUILD.md).
+
+Based on [MatsuriDayo/nekoray](https://github.com/MatsuriDayo/nekoray)
+tag 2.28. Licensed under GPL-3.0 — see [`LICENSE`](LICENSE).
